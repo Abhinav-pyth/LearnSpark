@@ -1,0 +1,65 @@
+.badges-page { display:flex; flex-direction:column; gap:28px; max-width:900px; }
+.subsection-title { font-family:'Baloo 2',cursive; font-size:1.4rem; font-weight:800; color:#2D2D2D; margin-bottom:14px; }
+
+/* Overview */
+.badges-overview { display:flex; align-items:center; gap:28px; padding:28px !important; flex-wrap:wrap; }
+.badges-ring-wrapper { flex-shrink:0; }
+.badges-ring { filter:drop-shadow(0 4px 12px rgba(108,99,255,0.2)); }
+.badges-overview-stats { display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+.overview-stat { text-align:center; }
+.overview-stat-num { font-family:'Baloo 2',cursive; font-size:2.4rem; font-weight:900; color:#2D2D2D; }
+.overview-stat-label { font-size:0.85rem; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:0.5px; }
+.overview-divider { width:1px; height:50px; background:#EEE; }
+
+/* Badge Grid */
+.badges-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:16px; }
+
+.badge-card {
+  border-radius:24px;
+  padding:24px 18px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  position:relative;
+  overflow:hidden;
+  animation:cardIn 0.5s ease forwards;
+  opacity:0;
+  cursor:default;
+  transition:transform 0.3s;
+}
+.badge-card:hover { transform:translateY(-6px); }
+@keyframes cardIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+/* Earned badge */
+.badge-earned {
+  background:white;
+  box-shadow:0 6px 24px rgba(0,0,0,0.08);
+}
+.badge-glow {
+  position:absolute;
+  top:-30px; left:50%;
+  transform:translateX(-50%);
+  width:100px; height:100px;
+  border-radius:50%;
+  background:var(--badge-color,#6C63FF);
+  opacity:0.12;
+  filter:blur(20px);
+}
+.badge-big { font-size:3.5rem; position:relative; z-index:1; }
+.badge-name { font-family:'Baloo 2',cursive; font-size:1rem; font-weight:800; color:#2D2D2D; }
+.badge-desc { font-size:0.8rem; color:#888; line-height:1.4; }
+.badge-unlocked-tag { background:#E8FBF0; color:#1AA04B; font-size:0.78rem; font-weight:800; padding:4px 12px; border-radius:50px; border:1.5px solid #6BCB7744; }
+
+/* Locked badge */
+.badge-locked {
+  background:#F8F8F8;
+  box-shadow:none;
+}
+.badge-greyed { font-size:3.5rem; filter:grayscale(1); opacity:0.25; }
+.badge-locked-name { color:#BBB; }
+.badge-hint { color:#CCC; }
+.badge-locked-tag { background:#F0F0F0; color:#CCC; font-size:0.78rem; font-weight:800; padding:4px 12px; border-radius:50px; }
+
+@media (max-width:600px) { .badges-grid { grid-template-columns:repeat(2,1fr); } .badges-overview { flex-direction:column; } }

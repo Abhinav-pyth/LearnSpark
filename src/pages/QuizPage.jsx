@@ -1,0 +1,235 @@
+import { useState, useEffect } from 'react';
+import { useApp } from '../store/AppContext';
+import './QuizPage.css';
+
+const TIMER_SECONDS = 20;
+
+const FEEDBACK = {
+  correct: ['🎉 Awesome!', '⭐ Correct!', '🚀 Great job!', '🌟 You got it!', '🎯 Bullseye!'],
+  wrong: ['😅 Not quite!', '🤔 Try again!', '💪 Keep going!', '📚 Review this!'],
+};
+
+export default function QuizPage({ onNavigate }) {
+  const { chapters, addXP, awardBadge, addQuizResult } = useApp();
+  const [mode, setMode] = useState('select'); // select | playing | result
+  const [selectedChapter, setSelectedChapter] = useState(null);
+  const [questions, setQuestions] = useState([]);
+  const [currentQ, setCurrentQ] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [score, setScore] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [streak, setStreak] = useState(0);
+
+  const chaptersWithQuiz = chapters.filter(c => c.quiz?.length > 0);
+
+  // Timer
+  useEffect(() => {
+    if (mode !== 'playing' || showFeedback) return;
+    if (timeLeft <= 0) { handleAnswer(null); return; }
+    const t = setTimeout(() => setTimeLeft(p => p - 1), 1000);
+    return () => clearTimeout(t);
+  }, [timeLeft, mode, showFeedback]);
+
+  const startQuiz = (chapter) => {
+    setSelectedChapter(chapter);
+    const qs = [...chapter.quiz].sort(() => Math.random() - 0.5).slice(0, 10);
+    setQuestions(qs);
+    setCurrentQ(0);
+    setScore(0);
+    setAnswers([]);
+    setStreak(0);
+    setTimeLeft(TIMER_SECONDS);
+    setMode('playing');
+  };
+
+  const handleAnswer = (option) => {
+    if (selected !== null) return;
+    setSelected(option);
+    const correct = questions[currentQ]?.correct;
+    const isCorrect = option === correct;
+    const msgs = isCorrect ? FEEDBACK.correct : FEEDBACK.wrong;
+    setFeedbackMsg(msgs[Math.floor(Math.random() * msgs.length)]);
+    setShowFeedback(true);
+    if (isCorrect) {
+      setScore(p => p + 1);
+      setStreak(p => p + 1);
+    } else {
+      setStreak(0);
+    }
+    setAnswers(prev => [...prev, { question: questions[currentQ], selected: option, correct: isCorrect }]);
+    setTimeout(() => {
+      setShowFeedback(false);
+      setSelected(null);
+      if (currentQ + 1 >= questions.length) {
+        finishQuiz(isCorrect ? score + 1 : score, answers.length + 1);
+      } else {
+        setCurrentQ(p => p + 1);
+        setTimeLeft(TIMER_SECONDS);
+      }
+    }, 1400);
+  };
+
+  const finishQuiz = (finalScore, total) => {
+    const xp = finalScore * 20;
+    addXP(xp);
+    addQuizResult({ chapterId: selectedChapter.id, score: finalScore, total, xp });
+    if (finalScore === total) awardBadge('perfect_score');
+    if (finalScore >= total * 0.8) awardBadge('scholar');
+    setMode('result');
+  };
+
+  const pct = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+
+  const gradeInfo = pct >= 90 ? { grade: 'A+', msg: '🏆 Outstanding!', color: '#6BCB77' }
+    : pct >= 80 ? { grade: 'A', msg: '🌟 Excellent!', color: '#6BCB77' }
+    : pct >= 70 ? { grade: 'B', msg: '👍 Good job!', color: '#4D96FF' }
+    : pct >= 60 ? { grade: 'C', msg: '📚 Keep studying!', color: '#FFD93D' }
+    : { grade: 'F', msg: '💪 Don\'t give up!', color: '#FF6B6B' };
+
+  // Chapter Selection
+  if (mode === 'select') {
+    return (
+      <div className="quiz-page">
+        <div className="emoji-header">
+          <div className="emoji-icon">❓</div>
+          <div>
+            <h1 className="section-title">Quiz Time!</h1>
+            <p className="section-subtitle">Test your knowledge and earn XP! 🏆</p>
+          </div>
+        </div>
+
+        {chaptersWithQuiz.length === 0 ? (
+          <div className="empty-state card" style={{ textAlign: 'center', padding: '60px 32px' }}>
+            <div className="empty-emoji float">📖</div>
+            <h2>No Quizzes Yet!</h2>
+            <p>Upload a chapter to generate quiz questions!</p>
+            <button className="btn btn-primary" onClick={() => onNavigate('upload')}>📤 Upload Chapter</button>
+          </div>
+        ) : (
+          <div className="quiz-select-grid">
+            {chaptersWithQuiz.map(ch => (
+              <div key={ch.id} className="quiz-select-card card" onClick={() => startQuiz(ch)}>
+                <div className="quiz-select-icon">❓</div>
+                <h3 className="quiz-select-title">{ch.title}</h3>
+                <div className="quiz-select-meta">
+                  <span>📝 {ch.quiz.length} questions</span>
+                  <span>⚡ {ch.quiz.length * 20} XP max</span>
+                </div>
+                <button className="btn btn-primary" style={{ width: '100%' }}>
+                  Start Quiz →
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Quiz Playing
+  if (mode === 'playing') {
+    const q = questions[currentQ];
+    const timerColor = timeLeft > 10 ? '#6BCB77' : timeLeft > 5 ? '#FFD93D' : '#FF6B6B';
+    const timerPct = (timeLeft / TIMER_SECONDS) * 100;
+
+    return (
+      <div className="quiz-page quiz-playing">
+        {/* Header */}
+        <div className="quiz-play-header">
+          <div className="quiz-meta">
+            <span className="quiz-question-count">Q{currentQ + 1}/{questions.length}</span>
+            {streak >= 3 && <span className="quiz-streak">🔥 {streak}x Streak!</span>}
+          </div>
+          <div className="quiz-score-badge">⭐ {score * 20} XP</div>
+        </div>
+
+        {/* Timer bar */}
+        <div className="quiz-timer-bar">
+          <div className="quiz-timer-fill" style={{ width: `${timerPct}%`, background: timerColor }}></div>
+        </div>
+        <div className="quiz-timer-label" style={{ color: timerColor }}>
+          ⏱️ {timeLeft}s
+        </div>
+
+        {/* Progress dots */}
+        <div className="quiz-progress-dots">
+          {questions.map((_, i) => {
+            const ans = answers[i];
+            return (
+              <span key={i} className={`q-dot ${i === currentQ ? 'q-dot-current' : ''} ${ans ? (ans.correct ? 'q-dot-correct' : 'q-dot-wrong') : ''}`} />
+            );
+          })}
+        </div>
+
+        {/* Question */}
+        <div className={`quiz-question-card card ${showFeedback ? (selected === q.correct ? 'feedback-correct' : 'feedback-wrong') : ''}`}>
+          {showFeedback && (
+            <div className="feedback-banner">
+              {feedbackMsg}
+            </div>
+          )}
+          <div className="quiz-q-number">Question {currentQ + 1}</div>
+          <h2 className="quiz-q-text">{q.question}</h2>
+        </div>
+
+        {/* Options */}
+        <div className="quiz-options">
+          {q.options.map((opt, i) => {
+            let cls = 'quiz-option';
+            if (selected !== null) {
+              if (opt === q.correct) cls += ' option-correct';
+              else if (opt === selected) cls += ' option-wrong';
+            }
+            return (
+              <button key={i} className={cls} onClick={() => handleAnswer(opt)} disabled={selected !== null}>
+                <span className="option-letter">{['A','B','C','D'][i]}</span>
+                <span className="option-text">{opt}</span>
+                {selected !== null && opt === q.correct && <span className="option-check">✓</span>}
+                {selected !== null && opt === selected && opt !== q.correct && <span className="option-x">✗</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Results
+  if (mode === 'result') {
+    return (
+      <div className="quiz-page quiz-result">
+        <div className="result-card card">
+          <div className="result-grade" style={{ '--grade-color': gradeInfo.color }}>{gradeInfo.grade}</div>
+          <h2 className="result-msg">{gradeInfo.msg}</h2>
+          <div className="result-score">
+            <span className="result-big">{score}</span>
+            <span className="result-of">/ {questions.length}</span>
+          </div>
+          <div className="result-pct" style={{ color: gradeInfo.color }}>{pct}% Correct</div>
+
+          <div className="result-xp-earned">
+            <span>🏆 XP Earned:</span>
+            <span className="xp-num">+{score * 20} XP</span>
+          </div>
+
+          <div className="result-breakdown">
+            {answers.map((ans, i) => (
+              <div key={i} className={`breakdown-row ${ans.correct ? 'breakdown-correct' : 'breakdown-wrong'}`}>
+                <span>{ans.correct ? '✅' : '❌'}</span>
+                <span className="breakdown-q">{ans.question.question.slice(0, 50)}…</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="result-actions">
+            <button className="btn btn-primary" onClick={() => startQuiz(selectedChapter)}>🔄 Retry</button>
+            <button className="btn btn-ghost" onClick={() => setMode('select')}>← Back to Chapters</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}

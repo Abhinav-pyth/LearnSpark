@@ -1,8 +1,8 @@
-# 🎓 LearnSpark 🚀 - Learn, Play & Grow!
+# 🎓 EduVibe 🚀 - Learn, Play & Grow!
 
-Welcome to **LearnSpark**, the ultimate AI-powered learning companion designed specifically for kids! 🌟 LearnSpark transforms boring study materials into interactive, simplified, and gamified adventures.
+Welcome to **EduVibe**, the ultimate AI-powered learning companion designed specifically for kids! 🌟 EduVibe transforms boring study materials into interactive, simplified, and gamified adventures.
 
-![LearnSpark Banner](https://img.shields.io/badge/LearnSpark-v1.0.0-6C63FF?style=for-the-badge&logo=rocket)
+![EduVibe Banner](https://img.shields.io/badge/EduVibe-v1.0.0-6C63FF?style=for-the-badge&logo=rocket)
 ![React](https://img.shields.io/badge/React-18.2.0-61DAFB?style=for-the-badge&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-5.1.4-646CFF?style=for-the-badge&logo=vite)
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-11.0.8-FF0055?style=for-the-badge&logo=framer)
@@ -11,9 +11,9 @@ Welcome to **LearnSpark**, the ultimate AI-powered learning companion designed s
 
 ## 📺 Project Demo
 
-Experience the magic of LearnSpark! Watch how we make learning fun and effortless.
+Experience the magic of EduVibe! Watch how we make learning fun and effortless.
 
-![LearnSpark Demo Walkthrough](./public/demo.webp)
+![EduVibe Demo Walkthrough](./public/demo.webp)
 
 *Note: If the video doesn't play, please check the `public/demo.webp` file.*
 
@@ -93,7 +93,7 @@ Experience the magic of LearnSpark! Watch how we make learning fun and effortles
 
 ## 🌈 Design Philosophy
 
-LearnSpark is built with a **Kid-First** approach:
+EduVibe is built with a **Kid-First** approach:
 - **Vibrant Colors**: High-contrast, friendly palettes (HSL tailored).
 - **Glassmorphism**: Modern, premium UI elements.
 - **Micro-animations**: Subtle interactions that make the app feel alive.

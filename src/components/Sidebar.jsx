@@ -32,7 +32,7 @@ export default function Sidebar({ activePage, onNavigate }) {
         <div className="sidebar-logo">
           <div className="logo-icon float">🚀</div>
           <div>
-            <div className="logo-title">LearnSpark</div>
+            <div className="logo-title">EduVibe</div>
             <div className="logo-sub">Learn. Play. Grow! ✨</div>
           </div>
         </div>

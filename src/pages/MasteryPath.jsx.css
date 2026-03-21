@@ -1,0 +1,159 @@
+.mastery-path-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-bottom: 5rem;
+}
+
+.path-roadmap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+  margin-top: 3rem;
+  position: relative;
+}
+
+.path-node-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.path-node {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: var(--bg-secondary);
+  padding: 1.5rem 2rem;
+  border-radius: 20px;
+  border: 4px solid var(--border);
+  width: 100%;
+  max-width: 500px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+  z-index: 2;
+}
+
+.node-unlocked {
+  border-color: var(--subject-color);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+}
+
+.node-unlocked:hover {
+  transform: scale(1.05) translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+}
+
+.node-locked {
+  opacity: 0.7;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+  background: #f1f5f9;
+}
+
+.node-icon {
+  width: 60px;
+  height: 60px;
+  background: var(--bg-hover);
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.node-unlocked .node-icon {
+  background: rgba(var(--subject-color-rgb, 100, 100, 100), 0.1);
+}
+
+.node-content {
+  flex-grow: 1;
+}
+
+.node-step {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-sub);
+  margin-bottom: 0.25rem;
+  letter-spacing: 1px;
+}
+
+.node-title {
+  font-size: 1.25rem;
+  color: var(--text-main);
+  margin-bottom: 0.25rem;
+}
+
+.node-status {
+  font-size: 0.85rem;
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.node-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  background: var(--gold);
+  color: white;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  border: 3px solid white;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+/* Connector Line */
+.path-connector {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 6px;
+  height: 2rem;
+  background: var(--border);
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.connector-active {
+  background: var(--blue);
+}
+
+.node-milestone {
+  background: var(--purple);
+  border-color: var(--purple-lt);
+  color: white;
+  cursor: default;
+}
+
+.node-milestone .node-title {
+  color: white;
+}
+
+.node-milestone .node-status {
+  color: rgba(255,255,255,0.8);
+}
+
+@media (max-width: 600px) {
+  .path-node {
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .node-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 1.5rem;
+  }
+  .node-title {
+    font-size: 1.1rem;
+  }
+}

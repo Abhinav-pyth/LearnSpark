@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
 import { SUBJECTS } from '../utils/contentProcessor';
+import InteractiveModule from '../components/InteractiveModule';
 import './LearnPage.css';
+
+
 
 function ConceptCard({ concept, index, isActive, onClick }) {
   return (
@@ -173,6 +176,23 @@ export default function LearnPage({ chapterId, onNavigate }) {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Brain Sorting Challenge */}
+      {chapter.concepts?.length >= 2 && (
+        <section className="learn-section">
+          <div className="section-title-row">
+            <h2 className="learn-section-title">🧩 Brain Sorting Challenge</h2>
+            <span className="section-hint">Prove your mastery!</span>
+          </div>
+          <InteractiveModule 
+            concepts={chapter.concepts} 
+            onComplete={(xp) => {
+              addXP(xp);
+              awardBadge('puzzle_master');
+            }} 
+          />
         </section>
       )}
 

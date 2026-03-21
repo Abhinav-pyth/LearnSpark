@@ -4,13 +4,14 @@ import { SUBJECTS } from '../utils/contentProcessor';
 import './ChaptersPage.css';
 
 export default function ChaptersPage({ onNavigate }) {
-  const { chapters, deleteChapter } = useApp();
+  const { schoolChapters: chapters, deleteChapter } = useApp();
+  const chs = chapters || [];
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSubject, setFilterSubject] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const filtered = chapters
+  const filtered = chs
     .filter(ch => {
       const matchSearch = ch.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchSubject = filterSubject === 'all' || ch.subject === filterSubject;
@@ -24,14 +25,14 @@ export default function ChaptersPage({ onNavigate }) {
       return 0;
     });
 
-  const usedSubjects = [...new Set(chapters.map(c => c.subject))];
+  const usedSubjects = [...new Set(chs.map(c => c.subject))];
 
   const handleDelete = (id) => {
     deleteChapter(id);
     setConfirmDelete(null);
   };
 
-  if (chapters.length === 0) {
+  if (chs.length === 0) {
     return (
       <div className="chapters-page">
         <div className="section-header">
@@ -53,7 +54,7 @@ export default function ChaptersPage({ onNavigate }) {
       <div className="chapters-header">
         <div>
           <h1 className="section-title">📚 My Chapters</h1>
-          <p className="section-subtitle">{chapters.length} chapter{chapters.length !== 1 ? 's' : ''} uploaded</p>
+          <p className="section-subtitle">{chs.length} chapter{chs.length !== 1 ? 's' : ''} uploaded</p>
         </div>
         <button className="btn btn-primary" onClick={() => onNavigate('upload')}>📤 Upload More</button>
       </div>

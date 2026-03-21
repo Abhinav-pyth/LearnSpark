@@ -1,136 +1,302 @@
-import { createContext, useContext, useReducer, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
 
 // ─── Badge Registry ───────────────────────────────────────────────────────────
 export const BADGES = [
-  { id: 'first_upload',   emoji: '📤', name: 'First Upload',   description: 'Upload your very first chapter!',         color: '#6C63FF' },
-  { id: 'bookworm',       emoji: '📚', name: 'Bookworm',       description: 'Read a chapter to completion.',            color: '#4D96FF' },
-  { id: 'scholar',        emoji: '🎓', name: 'Scholar',        description: 'Score 80%+ on a quiz.',                    color: '#6BCB77' },
-  { id: 'perfect_score',  emoji: '💯', name: 'Perfect Score',  description: 'Get every question right in a quiz!',      color: '#FFD93D' },
-  { id: 'streak_3',       emoji: '🔥', name: 'On Fire!',       description: 'Answer 3 questions in a row correctly.',   color: '#FF9F43' },
-  { id: 'level_3',        emoji: '⭐', name: 'Rising Star',    description: 'Reach Level 3.',                           color: '#FF6B6B' },
-  { id: 'level_5',        emoji: '🏆', name: 'Champion',       description: 'Reach Level 5.',                           color: '#A855F7' },
-  { id: 'five_chapters',  emoji: '🗂️', name: 'Collector',     description: 'Upload 5 chapters.',                       color: '#10B981' },
-  { id: 'night_owl',      emoji: '🦉', name: 'Night Owl',      description: 'Study after 10 PM.',                       color: '#6B7280' },
+  { id: 'first_upload',   emoji: '📤', name: 'First Upload',   description: 'Upload your very first chapter!',         color: '#0F172A' },
+  { id: 'scholar',        emoji: '🎓', name: 'Scholar',        description: 'Score 80%+ on a quiz.',                   color: '#059669' },
+  { id: 'perfect_score',  emoji: '💯', name: 'Perfect Score',  description: 'Get every question right in a quiz!',     color: '#F59E0B' },
+  { id: 'streak_3',       emoji: '🔥', name: 'On Fire!',       description: 'Answer 3 questions in a row correctly.',  color: '#DC2626' },
+  { id: 'level_3',        emoji: '⭐', name: 'Rising Star',    description: 'Reach Level 3.',                          color: '#0284C7' },
 ];
 
-// ─── Initial State ────────────────────────────────────────────────────────────
-const DEFAULT_STATE = {
-  userState: { xp: 0, level: 1, badges: [], name: 'Learner', role: 'student' },
-  chapters: [],
-  quizResults: [],
-  isAuthenticated: false,
-};
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem('edutech_state');
-    return raw ? JSON.parse(raw) : DEFAULT_STATE;
-  } catch { return DEFAULT_STATE; }
-}
-
-function saveState(state) {
-  try { localStorage.setItem('edutech_state', JSON.stringify(state)); } catch {}
-}
-
-// ─── Reducer ──────────────────────────────────────────────────────────────────
-function reducer(state, action) {
-  switch (action.type) {
-    case 'ADD_CHAPTER':
-      return { ...state, chapters: [...state.chapters, action.payload] };
-
-    case 'UPDATE_CHAPTER':
-      return {
-        ...state,
-        chapters: state.chapters.map(c =>
-          c.id === action.id ? { ...c, ...action.payload } : c
-        ),
-      };
-
-    case 'DELETE_CHAPTER':
-      return { ...state, chapters: state.chapters.filter(c => c.id !== action.id) };
-
-    case 'ADD_XP': {
-      const newXp = (state.userState.xp || 0) + action.amount;
-      const newLevel = Math.floor(newXp / 200) + 1;
-      const prevLevel = state.userState.level;
-      let newBadges = [...(state.userState.badges || [])];
-      if (newLevel >= 3 && !newBadges.includes('level_3')) newBadges.push('level_3');
-      if (newLevel >= 5 && !newBadges.includes('level_5')) newBadges.push('level_5');
-      return {
-        ...state,
-        userState: { ...state.userState, xp: newXp, level: newLevel, badges: newBadges },
-      };
-    }
-
-    case 'AWARD_BADGE': {
-      const badges = state.userState.badges || [];
-      if (badges.includes(action.badge)) return state;
-      return {
-        ...state,
-        userState: { ...state.userState, badges: [...badges, action.badge] },
-      };
-    }
-
-    case 'ADD_QUIZ_RESULT':
-      return { ...state, quizResults: [...(state.quizResults || []), action.payload] };
-
-    case 'SET_USER_NAME':
-      return { ...state, userState: { ...state.userState, name: action.name } };
-
-    case 'LOGIN': {
-      const role = action.payload.username.toLowerCase() === 'admin' ? 'admin' : 'student';
-      return { ...state, isAuthenticated: true, userState: { ...state.userState, name: action.payload.username, role } };
-    }
-
-    case 'LOGOUT':
-      return { ...state, isAuthenticated: false };
-
-    case 'SIGNUP':
-      return { ...state, isAuthenticated: true, userState: { ...state.userState, name: action.payload.username, role: 'student' } };
-
-    default:
-      return state;
-  }
-}
-
-// ─── Context ──────────────────────────────────────────────────────────────────
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, undefined, loadState);
+  const [userState, setUserState] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [schools, setSchools] = useState([]);
+  const [chapters, setChapters] = useState([]);
+  const [exams, setExams] = useState([]);
+  const [users, setUsers] = useState([]); 
+  const [quizResults, setQuizResults] = useState([]); 
 
-  useEffect(() => { saveState(state); }, [state]);
-
-  // Check night owl badge
+  // 1. Initial Load of Schools (Public)
   useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 22 || hour < 4) dispatch({ type: 'AWARD_BADGE', badge: 'night_owl' });
+    supabase.from('schools').select('*').then(({ data }) => setSchools(data || []));
+    
+    // Auth Listener
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) handleSession(session.user);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) handleSession(session.user);
+      else handleLogout();
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  // Check five chapters badge
-  useEffect(() => {
-    if (state.chapters.length >= 5) dispatch({ type: 'AWARD_BADGE', badge: 'five_chapters' });
-  }, [state.chapters.length]);
+  const handleSession = async (authUser) => {
+    const { data: profile } = await supabase.from('profiles').select('*').eq('id', authUser.id).single();
+    if (!profile) return; // Might be in the middle of signup
+
+    if (profile.status === 'pending') {
+      alert("Your account is pending School Admin approval.");
+      await supabase.auth.signOut();
+      return;
+    }
+
+    // Refresh streak logic locally for display
+    let streak = profile.streak || 1;
+    let lastActiveDate = profile.last_active_date;
+    const today = new Date().toDateString();
+    
+    if (lastActiveDate !== today) {
+       const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+       if (lastActiveDate === yesterday.toDateString()) { streak += 1; } else { streak = 1; }
+       lastActiveDate = today;
+       // We can push this silently to Supabase
+       supabase.from('profiles').update({ streak, last_active_date: today }).eq('id', profile.id).then();
+    }
+
+    setUserState({
+      id: profile.id,
+      name: profile.name,
+      username: profile.username,
+      role: profile.role,
+      schoolId: profile.school_id,
+      xp: profile.xp || 0,
+      level: profile.level || 1,
+      badges: profile.badges || [],
+      streak,
+      lastActiveDate
+    });
+    
+    setIsAuthenticated(true);
+
+    // Load related data
+    if (profile.role === 'superadmin') {
+      const { data: allUsers } = await supabase.from('profiles').select('*');
+      setUsers(allUsers || []);
+      const { data: sclData } = await supabase.from('schools').select('*');
+      setSchools(sclData || []);
+    } else if (profile.role === 'schooladmin') {
+      const { data: schoolUsers } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
+      setUsers(schoolUsers || []);
+    } else {
+      const { data: chs } = await supabase.from('chapters').select('*').eq('school_id', profile.school_id);
+      // Ensure concepts/quiz map properly if jsonb
+      setChapters(chs || []);
+      const { data: exs } = await supabase.from('exams').select('*').eq('school_id', profile.school_id);
+      setExams(exs || []);
+      const { data: res } = await supabase.from('quiz_results').select('*').eq('user_id', profile.id);
+      setQuizResults(res || []);
+      if (profile.role === 'teacher') {
+         const { data: roster } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
+         setUsers(roster || []);
+      }
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setUserState(null);
+    setChapters([]);
+    setExams([]);
+    setUsers([]);
+  };
+
+  // --- Real-Time Auth Functions ---
+  const login = async (username, password) => {
+    const email = `${username.toLowerCase().replace(/\s/g, '')}@edutech.local`;
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) alert("Login Failed: " + error.message);
+  };
+
+  const signup = async ({ username, password, role, schoolId }) => {
+    const email = `${username.toLowerCase().replace(/\s/g, '')}@edutech.local`;
+    const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
+    
+    let userId = authData?.user?.id;
+
+    if (authError) {
+       if (authError.message.includes('already registered')) {
+         // Try to get the user ID via a sign-in attempt (silent)
+         const { data: signInData } = await supabase.auth.signInWithPassword({ email, password });
+         userId = signInData?.user?.id;
+       } else {
+         alert("Signup Error: " + authError.message);
+         return;
+       }
+    }
+
+    if (userId) {
+      const isSuper = username.toLowerCase() === 'superadmin';
+      const status = isSuper ? 'approved' : 'pending';
+      const actualRole = isSuper ? 'superadmin' : role;
+      
+      const { error: profileError } = await supabase.from('profiles').upsert({
+        id: userId,
+        username,
+        name: username,
+        role: actualRole,
+        school_id: isSuper ? null : schoolId,
+        status,
+        xp: 0, level: 1, streak: 1, badges: [],
+        last_active_date: new Date().toDateString()
+      });
+      
+      if (profileError) {
+        alert("Error mapping profile: " + profileError.message);
+      } else {
+        alert(status === 'pending' ? "Registration submitted to your School Admin for approval!" : "Authorized.");
+        if (isSuper) await handleSession({ id: userId });
+      }
+      
+      if (status === 'pending' && !isSuper) await supabase.auth.signOut();
+    }
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  // --- Real-Time B2B Mutations ---
+  const addSchool = async ({ name }) => {
+    const { data, error } = await supabase.from('schools').insert({ name }).select().single();
+    if (error) return alert(error.message);
+    setSchools([...schools, data]);
+    alert("School created! Have the founding admin create an account, select this school, and notify you to manually set their role to 'schooladmin' in the Supabase Dashboard.");
+  };
+
+  const approveUser = async (profileId) => {
+    await supabase.from('profiles').update({ status: 'approved' }).eq('id', profileId);
+    setUsers(users.map(u => u.id === profileId ? { ...u, status: 'approved' } : u));
+  };
+
+  const rejectUser = async (profileId) => {
+    await supabase.from('profiles').delete().eq('id', profileId);
+    setUsers(users.filter(u => u.id !== profileId));
+  };
+
+  // --- Learning & Curriculum Mutations ---
+  const addChapter = async (ch) => {
+    const dbChapter = { 
+      title: ch.title, 
+      summary: ch.summary, 
+      concepts: ch.concepts || [], 
+      quiz: ch.quiz || [], 
+      fun_facts: ch.funFacts || [],
+      school_id: userState.schoolId 
+    };
+    const { data, error } = await supabase.from('chapters').insert(dbChapter).select().single();
+    if (!error && data) {
+       setChapters([...chapters, data]);
+       addXP(50);
+       awardBadge('first_upload');
+    }
+  };
+
+  const updateChapter = async (id, updates) => {
+    const { error } = await supabase.from('chapters').update(updates).eq('id', id);
+    if (!error) {
+       setChapters(prev => prev.map(ch => ch.id === id ? { ...ch, ...updates } : ch));
+    }
+  };
+
+  const deleteChapter = async (id) => {
+    const { error } = await supabase.from('chapters').delete().eq('id', id);
+    if (!error) setChapters(prev => prev.filter(c => c.id !== id));
+  };
+
+  const addExam = async (exam) => {
+    const dbExam = {
+      title: exam.title,
+      date: exam.date,
+      chapter_id: exam.chapterId || null,
+      school_id: userState.schoolId
+    };
+    const { data, error } = await supabase.from('exams').insert(dbExam).select().single();
+    if (!error && data) {
+       setExams([...exams, data]);
+    }
+  };
+
+  const addXP = async (amount) => {
+    const newXp = (userState.xp || 0) + amount;
+    const newLevel = Math.floor(newXp / 200) + 1;
+    let newBadges = [...(userState.badges || [])];
+    if (newLevel >= 3 && !newBadges.includes('level_3')) newBadges.push('level_3');
+    
+    await supabase.from('profiles').update({ xp: newXp, level: newLevel, badges: newBadges }).eq('id', userState.id);
+    setUserState({ ...userState, xp: newXp, level: newLevel, badges: newBadges });
+  };
+
+  const awardBadge = async (badgeId) => {
+    if ((userState.badges || []).includes(badgeId)) return;
+    const newBadges = [...(userState.badges || []), badgeId];
+    await supabase.from('profiles').update({ badges: newBadges }).eq('id', userState.id);
+    setUserState({ ...userState, badges: newBadges });
+  };
+
+  const addQuizResult = async (r) => {
+     await supabase.from('quiz_results').insert({
+        user_id: userState.id,
+        school_id: userState.schoolId,
+        exam_title: r.examTitle || 'Quiz',
+        chapter_id: r.chapterId || null,
+        score: r.score,
+        total: r.total || 0,
+        timestamp: new Date().toISOString()
+     });
+     // If it's a chapter quiz and score is high, mark chapter completed locally
+     if (r.chapterId && r.score >= (r.total || 1) * 0.8) {
+        updateChapter(r.chapterId, { completed: true });
+     }
+  };
+
+  // DIAGNOSTIC SEEDER (Hidden)
+  const seedDiagnosticData = async () => {
+    console.log("Seeding diagnostic data...");
+    const { data: school } = await supabase.from('schools').insert({ name: 'EduVibe Primary' }).select().single();
+    if (school) {
+       await supabase.from('chapters').insert({
+          title: 'Introduction to Planets',
+          subject: 'science',
+          summary: 'The solar system consists of eight planets and many other objects.',
+          concepts: [{ id: 1, title: 'Mars', text: 'The red planet.' }, { id: 2, title: 'Jupiter', text: 'The largest planet.' }],
+          quiz: [{ question: 'Which is the red planet?', options: ['Mars', 'Earth', 'Venus'], correct: 'Mars' }],
+          school_id: school.id
+       });
+       alert("Diagnostic data seeded! School ID: " + school.id);
+       window.location.reload();
+    }
+  };
 
   const api = {
-    ...state,
-    user: { ...state.userState, totalXP: state.userState.xp || 0, avatar: state.userState.role === 'admin' ? '🛡️' : '👤' },
-    earnedBadges: BADGES.filter(b => (state.userState.badges || []).includes(b.id)),
-    levelProgress: ((state.userState.xp || 0) % 200) / 200 * 100,
-    login: (username, password) => dispatch({ type: 'LOGIN', payload: { username, password } }),
-    logout: () => dispatch({ type: 'LOGOUT' }),
-    signup: (username, password) => dispatch({ type: 'SIGNUP', payload: { username, password } }),
-    addChapter: (ch) => {
-      dispatch({ type: 'ADD_CHAPTER', payload: ch });
-      dispatch({ type: 'AWARD_BADGE', badge: 'first_upload' });
-      dispatch({ type: 'ADD_XP', amount: 50 });
-    },
-    updateChapter: (id, payload) => dispatch({ type: 'UPDATE_CHAPTER', id, payload }),
-    deleteChapter: (id) => dispatch({ type: 'DELETE_CHAPTER', id }),
-    addXP: (amount) => dispatch({ type: 'ADD_XP', amount }),
-    awardBadge: (badge) => dispatch({ type: 'AWARD_BADGE', badge }),
-    addQuizResult: (r) => dispatch({ type: 'ADD_QUIZ_RESULT', payload: r }),
-    setUserName: (name) => dispatch({ type: 'SET_USER_NAME', name }),
+    isAuthenticated,
+    userState,
+    schools,
+    schoolChapters: chapters,
+    schoolExams: exams,
+    schoolUsers: users,
+    quizResults,
+    login,
+    logout,
+    signup,
+    addSchool,
+    approveUser,
+    rejectUser,
+    addChapter,
+    updateChapter,
+    deleteChapter,
+    addExam,
+    addXP,
+    awardBadge,
+    addQuizResult,
+    seedDiagnosticData
   };
 
   return <AppContext.Provider value={api}>{children}</AppContext.Provider>;
@@ -138,6 +304,6 @@ export function AppProvider({ children }) {
 
 export function useApp() {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be inside AppProvider');
+  if (!ctx) throw new Error('useApp must be inside Provider');
   return ctx;
 }

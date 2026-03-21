@@ -1,33 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Nunito:wght@400;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Nunito:wght@400;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg-main:    #F7F6FF;
-  --purple:     #6C63FF;
-  --purple-lt:  #9B93FF;
-  --gold:       #FFD93D;
-  --green:      #6BCB77;
-  --red:        #FF6B6B;
-  --text-main:  #2D2D2D;
-  --text-sub:   #888;
+  /* Enterprise B2B SaaS Palette */
+  --bg-main:    #F8FAFC;
+  --bg-secondary: #FFFFFF;
+  --bg-hover:   #F1F5F9;
+  
+  --purple:     #0F172A; /* Slate Navy replaces Purple */
+  --purple-lt:  #334155;
+  --gold:       #F59E0B;
+  --green:      #059669;
+  --red:        #DC2626;
+  --blue:       #0284C7; /* Enterprise Teal/Blue */
+  
+  --text-main:  #0F172A;
+  --text-sub:   #64748B;
+  --border:     #E2E8F0;
+  
+  /* Soft Shadow Glass */
+  --glass-bg:   rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --glass-blur: blur(12px);
 }
 
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'Nunito', sans-serif;
-  background: var(--bg-main);
+  font-family: 'Outfit', 'Nunito', sans-serif;
+  background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
 }
 
 button { cursor: pointer; font-family: inherit; }
 input, textarea, select { font-family: inherit; }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(108,99,255,0.2); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(108,99,255,0.4); }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-main); }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }

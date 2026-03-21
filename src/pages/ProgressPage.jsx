@@ -4,12 +4,16 @@ import './ProgressPage.css';
 const WEEKLY_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function ProgressPage() {
-  const { userState, quizResults, chapters } = useApp();
+  const { userState, quizResults, schoolChapters: chapters } = useApp();
 
-  const totalQuestions = quizResults.reduce((s, r) => s + r.total, 0);
-  const totalCorrect = quizResults.reduce((s, r) => s + r.score, 0);
+  if (!userState) return null;
+  const results = quizResults || [];
+  const chs = chapters || [];
+
+  const totalQuestions = results.reduce((s, r) => s + (r.total || 0), 0);
+  const totalCorrect = results.reduce((s, r) => s + (r.score || 0), 0);
   const accuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-  const completedChapters = chapters.filter(c => c.completed).length;
+  const completedChapters = chs.filter(c => c.completed).length;
   const nextLevel = userState.level * 200;
   const levelProgress = Math.round((userState.xp % nextLevel) / nextLevel * 100);
 
@@ -100,20 +104,20 @@ export default function ProgressPage() {
       </section>
 
       {/* Quiz History */}
-      {quizResults.length > 0 && (
+      {results.length > 0 && (
         <section>
           <h2 className="subsection-title">🎯 Recent Quiz Results</h2>
           <div className="quiz-history card">
             <div className="history-list">
-              {quizResults.slice(-8).reverse().map((r, i) => {
-                const ch = chapters.find(c => c.id === r.chapterId);
-                const pct = Math.round((r.score / r.total) * 100);
+              {results.slice(-8).reverse().map((r, i) => {
+                const ch = chs.find(c => c.id === r.chapter_id);
+                const pct = r.total > 0 ? Math.round((r.score / r.total) * 100) : 0;
                 const color = pct >= 80 ? '#6BCB77' : pct >= 60 ? '#FFD93D' : '#FF6B6B';
                 return (
                   <div key={i} className="history-row">
                     <div className="history-info">
-                      <div className="history-chapter">{ch?.title || 'Chapter'}</div>
-                      <div className="history-meta">{r.score}/{r.total} correct • +{r.xp} XP</div>
+                      <div className="history-chapter">{ch?.title || 'Course Quiz'}</div>
+                      <div className="history-meta">{r.score}/{r.total} correct</div>
                     </div>
                     <div className="history-score" style={{ color }}>
                       <div className="history-pct">{pct}%</div>
@@ -130,11 +134,11 @@ export default function ProgressPage() {
       )}
 
       {/* Chapter Progress */}
-      {chapters.length > 0 && (
+      {chs.length > 0 && (
         <section>
           <h2 className="subsection-title">📚 Chapter Progress</h2>
           <div className="chapters-progress card">
-            {chapters.map(ch => (
+            {chs.map(ch => (
               <div key={ch.id} className="ch-progress-row">
                 <div className="ch-progress-title">{ch.title}</div>
                 <div className="ch-progress-bar-wrapper">

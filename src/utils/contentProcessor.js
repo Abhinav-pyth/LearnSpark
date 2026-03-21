@@ -81,26 +81,34 @@ function extractSummary(text) {
 export function extractConcepts(text) {
   const sentences = splitSentences(text);
   const concepts = [];
-  const patterns = [
-    /([A-Z][a-z]+(?: [A-Za-z]+){0,3})\s+(?:is|are|was|were|refers? to|means?|denotes?)\s+([^.!?]+)/gi,
-    /(?:The |A |An )?([A-Z][a-z]+(?: [A-Za-z]+){0,2})\s+(?:can be defined as|is defined as|is known as)\s+([^.!?]+)/gi,
+  // 1. Relational Extraction: "A causes B" or "X leads to Y"
+  const relationalPatterns = [
+    /([^.!?]+)\s+(?:causes|leads to|results in|triggers|produces)\s+([^.!?]+)/gi,
+    /([^.!?]+)\s+(?:is a result of|is caused by|stems from)\s+([^.!?]+)/gi,
   ];
 
   const conceptEmojis = ['💡','🔑','📌','⚡','🌟','🎯','🔥','💎','🚀','🌈'];
   const conceptColors = ['#6C63FF','#4D96FF','#FF6B6B','#6BCB77','#FFD93D','#FF9F43','#10B981','#EC4899'];
 
-  for (const pattern of patterns) {
+  // 2. Definitional Extraction (Existing)
+  const patterns = [
+    /([A-Z][a-z]+(?: [A-Za-z]+){0,3})\s+(?:is|are|was|were|refers? to|means?|denotes?)\s+([^.!?]+)/gi,
+    /(?:The |A |An )?([A-Z][a-z]+(?: [A-Za-z]+){0,2})\s+(?:can be defined as|is defined as|is known as)\s+([^.!?]+)/gi,
+  ];
+
+  for (const pattern of [...relationalPatterns, ...patterns]) {
     let match;
-    while ((match = pattern.exec(text)) !== null && concepts.length < 6) {
-      const term = match[1].trim();
+    while ((match = pattern.exec(text)) !== null && concepts.length < 8) {
+      const term = match[1].trim().slice(0, 50);
       const def = match[2].trim().slice(0, 180);
-      if (term.length > 2 && def.length > 10 && !concepts.find(c => c.title === term)) {
+      if (term.length > 3 && def.length > 15 && !concepts.find(c => c.title === term)) {
         concepts.push({
           title: term,
           definition: def,
           emoji: conceptEmojis[concepts.length % conceptEmojis.length],
           color: conceptColors[concepts.length % conceptColors.length],
           example: findExample(text, term),
+          type: relationalPatterns.includes(pattern) ? 'relationship' : 'definition'
         });
       }
     }
@@ -151,18 +159,49 @@ export function generateQuiz(text, concepts = []) {
   const questions = [];
   const sentences = splitSentences(text);
 
-  // Concept fill-in-the-blank style
-  for (const concept of concepts) {
-    if (questions.length >= 8) break;
-    const opts = generateDistractors(concept.title, concepts);
-    if (opts.length >= 3) {
-      questions.push({
-        question: `What is "${concept.title}"?`,
-        options: shuffle([concept.title.slice(0, 60), ...opts.slice(0, 3)].map((o, i) => i === 0 ? concept.definition.slice(0, 80) + '...' : o + '...')),
-        correct: concept.definition.slice(0, 80) + '...',
-        type: 'definition',
-      });
+  // 1. Contextual "Odd One Out" or "Relationship" logic
+  concepts.forEach((concept, i) => {
+    if (questions.length >= 10) return;
+    
+    if (concept.type === 'relationship') {
+       questions.push({
+         question: `Based on the text, what is the connection between "${concept.title}" and its effect?`,
+         options: shuffle([
+           concept.definition.slice(0, 100),
+           "There is no direct correlation.",
+           "They are mutually exclusive concepts.",
+           "The relationship is purely coincidental."
+         ]),
+         correct: concept.definition.slice(0, 100),
+         type: 'relationship'
+       });
+    } else {
+       // Standard definition but with more complex distractors
+       const distractors = generateConceptDistractors(concept, concepts);
+       questions.push({
+         question: `Which of the following best describes "${concept.title}"?`,
+         options: shuffle([concept.definition.slice(0, 100), ...distractors]),
+         correct: concept.definition.slice(0, 100),
+         type: 'definition'
+       });
     }
+  });
+
+  // 2. Negative Logic: "Which is NOT true?"
+  if (concepts.length >= 4 && questions.length < 10) {
+    const randomConcept = concepts[Math.floor(Math.random() * concepts.length)];
+    const otherConcepts = concepts.filter(c => c.id !== randomConcept.id);
+    questions.push({
+      question: `Which of the following statements about "${randomConcept.title}" is FALSE?`,
+      options: shuffle([
+        otherConcepts[0].definition,
+        randomConcept.definition,
+        `It is fundamentally related to ${randomConcept.title}.`,
+        "It was discussed in the current chapter."
+      ]),
+      correct: otherConcepts[0].definition,
+      type: 'negative'
+    });
   }
 
   // Sentence-based True/False → MCQ
@@ -257,15 +296,18 @@ function findExample(text, term) {
   return m ? m[0].trim().slice(0, 140) : '';
 }
 
-function generateDistractors(correct, allConcepts) {
-  return allConcepts
-    .filter(c => c.title !== correct)
-    .map(c => c.definition.slice(0, 80) + '...')
-    .slice(0, 3);
+function generateConceptDistractors(target, all) {
+  const others = all.filter(c => c.title !== target.title);
+  const pool = others.length >= 3 ? others : [
+    { definition: 'A theoretical framework used for advanced analysis.' },
+    { definition: 'An environmental factor that limits growth.' },
+    { definition: 'A historical perspective on the subject matter.' }
+  ];
+  return shuffle(pool.map(p => p.definition.slice(0, 100))).slice(0, 3);
 }
 
 function generateWordDistractors(word, count) {
-  const pool = ['theory', 'principle', 'method', 'system', 'process', 'element', 'factor', 'concept', 'model', 'force'];
+  const pool = ['theory', 'principle', 'method', 'system', 'process', 'element', 'factor', 'concept', 'model', 'force', 'variable', 'structure', 'function', 'sequence'];
   return shuffle(pool.filter(w => w !== word.toLowerCase())).slice(0, count);
 }
 

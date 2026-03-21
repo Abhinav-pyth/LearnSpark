@@ -1,4 +1,4 @@
-import { useApp } from '../store/AppContext';
+import { useApp, BADGES } from '../store/AppContext';
 import { SUBJECTS } from '../utils/contentProcessor';
 import './HomePage.css';
 
@@ -48,7 +48,14 @@ function ChapterCard({ chapter, onNavigate, onLearn }) {
 }
 
 export default function HomePage({ onNavigate }) {
-  const { user, chapters, earnedBadges, levelProgress } = useApp();
+  const { userState: user, schoolChapters: chapters } = useApp();
+
+  // Safety check for user
+  if (!user) return null;
+
+  const earnedBadges = BADGES.filter(b => user.badges?.includes(b.id));
+  const nextLevelXP = user.level * 200;
+  const levelProgress = Math.round(((user.xp || 0) % nextLevelXP) / nextLevelXP * 100);
 
   const recentChapters = chapters.slice(-3).reverse();
   const completedCount = chapters.filter(c => c.completed).length;
@@ -68,14 +75,14 @@ export default function HomePage({ onNavigate }) {
         <div className="hero-content">
           <div className="hero-greeting">
             <span className="greeting-wave">👋</span>
-            {greetingTime()}, <strong>{user.name}!</strong>
+            {greetingTime()}, <strong>{user.name || user.username}!</strong>
           </div>
           <h1 className="hero-title">
             Ready to <span className="hero-highlight">Explore</span><br />
             & Learn Today? 🚀
           </h1>
           <p className="hero-subtitle">
-            You're on Level {user.level} with {user.totalXP} XP!<br />
+            You're on Level {user.level} with {user.xp} XP!<br />
             Keep learning to level up! ⚡
           </p>
           <div className="hero-actions">
@@ -90,7 +97,7 @@ export default function HomePage({ onNavigate }) {
           </div>
         </div>
         <div className="hero-mascot">
-          <div className="mascot-emoji float">{user.avatar}</div>
+          <div className="mascot-emoji float">{'🦄'}</div>
           <div className="mascot-stars">
             {[...Array(5)].map((_, i) => (
               <span key={i} className="mascot-star" style={{ animationDelay: `${i * 0.3}s` }}>⭐</span>
@@ -103,7 +110,7 @@ export default function HomePage({ onNavigate }) {
       <div className="level-progress-bar-section">
         <div className="level-text">
           <span>Level {user.level}</span>
-          <span className="level-xp">{user.totalXP % 200}/200 XP to Level {user.level + 1}</span>
+          <span className="level-xp">{(user.xp || 0) % (user.level * 200)} / {user.level * 200} XP to Level {user.level + 1}</span>
         </div>
         <div className="progress-bar-container" style={{ height: '16px' }}>
           <div className="progress-bar-fill" style={{ width: `${levelProgress}%` }}></div>
@@ -163,8 +170,8 @@ export default function HomePage({ onNavigate }) {
           </div>
           <div className="badges-preview-row">
             {earnedBadges.map(badge => (
-              <div key={badge.id} className="badge-preview-item" title={badge.desc}>
-                <div className="badge-preview-icon">{badge.icon}</div>
+              <div key={badge.id} className="badge-preview-item" title={badge.description}>
+                <div className="badge-preview-icon">{badge.emoji}</div>
                 <div className="badge-preview-name">{badge.name}</div>
               </div>
             ))}

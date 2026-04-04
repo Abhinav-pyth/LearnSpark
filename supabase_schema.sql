@@ -28,11 +28,14 @@ CREATE TABLE public.profiles (
 CREATE TABLE public.chapters (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   title text NOT NULL,
+  subject text DEFAULT 'general',
   summary text,
   concepts jsonb DEFAULT '[]'::jsonb,
   quiz jsonb DEFAULT '[]'::jsonb,
   fun_facts jsonb DEFAULT '[]'::jsonb,
-  school_id uuid references public.schools(id) on delete cascade
+  progress int DEFAULT 0,
+  school_id uuid references public.schools(id) on delete cascade,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
 -- 4. Create Exams Table

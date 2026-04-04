@@ -82,20 +82,29 @@ export function AppProvider({ children }) {
       setUsers(allUsers || []);
       const { data: sclData } = await supabase.from('schools').select('*');
       setSchools(sclData || []);
-    } else if (profile.role === 'schooladmin') {
-      const { data: schoolUsers } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
-      setUsers(schoolUsers || []);
     } else {
-      const { data: chs } = await supabase.from('chapters').select('*').eq('school_id', profile.school_id);
-      // Ensure concepts/quiz map properly if jsonb
-      setChapters(chs || []);
-      const { data: exs } = await supabase.from('exams').select('*').eq('school_id', profile.school_id);
-      setExams(exs || []);
-      const { data: res } = await supabase.from('quiz_results').select('*').eq('user_id', profile.id);
-      setQuizResults(res || []);
-      if (profile.role === 'teacher') {
-         const { data: roster } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
-         setUsers(roster || []);
+      // Load shared school resources (Chapters, Exams)
+      try {
+        const { data: chs, error: chsErr } = await supabase.from('chapters').select('*').eq('school_id', profile.school_id).order('created_at', { ascending: false });
+        if (chsErr) throw chsErr;
+        setChapters(chs || []);
+        
+        const { data: exs } = await supabase.from('exams').select('*').eq('school_id', profile.school_id);
+        setExams(exs || []);
+
+        if (profile.role === 'schooladmin') {
+          const { data: schoolUsers } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
+          setUsers(schoolUsers || []);
+        } else {
+          const { data: res } = await supabase.from('quiz_results').select('*').eq('user_id', profile.id);
+          setQuizResults(res || []);
+          if (profile.role === 'teacher') {
+             const { data: roster } = await supabase.from('profiles').select('*').eq('school_id', profile.school_id);
+             setUsers(roster || []);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching school data details:", err.message || err);
       }
     }
   };
@@ -185,6 +194,7 @@ export function AppProvider({ children }) {
   const addChapter = async (ch) => {
     const dbChapter = { 
       title: ch.title, 
+      subject: ch.subject || 'general',
       summary: ch.summary, 
       concepts: ch.concepts || [], 
       quiz: ch.quiz || [], 
@@ -260,18 +270,26 @@ export function AppProvider({ children }) {
   // DIAGNOSTIC SEEDER (Hidden)
   const seedDiagnosticData = async () => {
     console.log("Seeding diagnostic data...");
-    const { data: school } = await supabase.from('schools').insert({ name: 'EduVibe Primary' }).select().single();
-    if (school) {
-       await supabase.from('chapters').insert({
-          title: 'Introduction to Planets',
-          subject: 'science',
-          summary: 'The solar system consists of eight planets and many other objects.',
-          concepts: [{ id: 1, title: 'Mars', text: 'The red planet.' }, { id: 2, title: 'Jupiter', text: 'The largest planet.' }],
-          quiz: [{ question: 'Which is the red planet?', options: ['Mars', 'Earth', 'Venus'], correct: 'Mars' }],
-          school_id: school.id
-       });
-       alert("Diagnostic data seeded! School ID: " + school.id);
-       window.location.reload();
+    try {
+      const { data: school, error: sErr } = await supabase.from('schools').insert({ name: 'EduVibe Primary' }).select().single();
+      if (sErr) throw sErr;
+      
+      const { data: ch, error: cErr } = await supabase.from('chapters').insert({
+        title: 'Introduction to Planets',
+        subject: 'science',
+        summary: 'The solar system consists of eight planets.',
+        concepts: [{ id: 1, title: 'Mars', text: 'The red planet.' }],
+        quiz: [{ question: 'Which is red?', options: ['Mars', 'Earth'], answer: 'Mars' }],
+        fun_facts: ['Space is big.'],
+        school_id: school.id
+      }).select().single();
+      if (cErr) throw cErr;
+
+      alert("Diagnostic data seeded! School ID: " + school.id);
+      window.location.reload();
+    } catch (err) {
+      console.error("Seeding failed:", err);
+      alert("Seeding failed. Check console.");
     }
   };
 

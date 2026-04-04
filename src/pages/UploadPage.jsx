@@ -1,14 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
 import { processContent } from '../utils/contentProcessor';
-import * as pdfjsLib from 'pdfjs-dist';
-import Tesseract from 'tesseract.js';
 import './UploadPage.css';
-
-// Set up PDF.js worker
-if (typeof window !== 'undefined' && 'Worker' in window) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
-}
 
 export default function UploadPage({ onNavigate }) {
   const { addChapter } = useApp();
@@ -31,6 +24,10 @@ export default function UploadPage({ onNavigate }) {
 
     try {
       if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (typeof window !== 'undefined' && 'Worker' in window) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+        }
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         let extractedText = '';
@@ -42,6 +39,8 @@ export default function UploadPage({ onNavigate }) {
         setText(extractedText.trim());
       } else if (file.type.startsWith('image/')) {
         setProcessingState('Running OCR on image... This might take a moment.');
+        const tesseractModule = await import('tesseract.js');
+        const Tesseract = tesseractModule.default || tesseractModule;
         const result = await Tesseract.recognize(file, 'eng');
         setText(result.data.text.trim());
       } else {

@@ -3,26 +3,48 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Enterprise B2B SaaS Palette */
-  --bg-main:    #F8FAFC;
+  /* Matrix Light Mode (High Contrast, Minty Greens) */
+  --bg-main: #F0FDF4; /* Light mint background */
   --bg-secondary: #FFFFFF;
-  --bg-hover:   #F1F5F9;
+  --bg-hover: #DCFCE7;
   
-  --purple:     #0F172A; /* Slate Navy replaces Purple */
-  --purple-lt:  #334155;
-  --gold:       #F59E0B;
-  --green:      #059669;
-  --red:        #DC2626;
-  --blue:       #0284C7; /* Enterprise Teal/Blue */
+  --purple: #16A34A; /* Used where 'purple' primary buttons were, now green */
+  --purple-lt: #22C55E;
+  --gold: #15803D; /* Darker green for contrast accents */
+  --green: #15803D;
+  --red: #DC2626;
+  --blue: #059669; /* Emerald/Teal */
   
-  --text-main:  #0F172A;
-  --text-sub:   #64748B;
-  --border:     #E2E8F0;
+  --text-main: #022C22; /* Very dark rich green/black for text */
+  --text-sub: #166534;
+  --border: #BBF7D0;
   
-  /* Soft Shadow Glass */
-  --glass-bg:   rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.4);
-  --glass-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(34, 197, 94, 0.4);
+  --glass-shadow: 0 4px 15px -1px rgba(22, 163, 74, 0.15), 0 2px 4px -2px rgba(22, 163, 74, 0.1);
+  --glass-blur: blur(12px);
+}
+
+[data-theme='dark'] {
+  /* Matrix Dark Mode (Neon Cyberpunk) */
+  --bg-main: #050505; /* Deep black space */
+  --bg-secondary: #0D1410; /* Very dark green-tinted black */
+  --bg-hover: #14241B;
+  
+  --purple: #00FF41; /* Pure Neon Green */
+  --purple-lt: #66FF8E; /* Lighter neon hover */
+  --gold: #00FF41;
+  --green: #00FF41;
+  --red: #FF3366;
+  --blue: #00FF41; /* Override blue instances to neon green */
+  
+  --text-main: #E2E8F0; /* High contrast white-grey for reading */
+  --text-sub: #8B9FA3;
+  --border: #003B00; /* Dark glowing border */
+  
+  --glass-bg: rgba(5, 10, 5, 0.85);
+  --glass-border: rgba(0, 255, 65, 0.3);
+  --glass-shadow: 0 0 15px rgba(0, 255, 65, 0.15), inset 0 0 5px rgba(0, 255, 65, 0.1);
   --glass-blur: blur(12px);
 }
 
@@ -35,6 +57,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 button { cursor: pointer; font-family: inherit; }

@@ -18,8 +18,8 @@ export default function ChaptersPage({ onNavigate }) {
       return matchSearch && matchSubject;
     })
     .sort((a, b) => {
-      if (sortBy === 'newest') return b.createdAt - a.createdAt;
-      if (sortBy === 'oldest') return a.createdAt - b.createdAt;
+      if (sortBy === 'newest') return new Date(b.created_at) - new Date(a.created_at);
+      if (sortBy === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
       if (sortBy === 'progress') return (b.progress || 0) - (a.progress || 0);
       if (sortBy === 'az') return a.title.localeCompare(b.title);
       return 0;

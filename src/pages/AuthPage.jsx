@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import './AuthPage.css';
 
-export default function AuthPage() {
+export default function AuthPage({ theme, toggleTheme }) {
   const { login, signup, schools, seedDiagnosticData } = useApp();
   const [isLogin, setIsLogin] = useState(true);
   
@@ -30,6 +30,11 @@ export default function AuthPage() {
 
   return (
     <div className="auth-container" style={{ background: 'var(--bg-main)' }}>
+      {toggleTheme && (
+        <button className="auth-theme-toggle" onClick={toggleTheme} title="Toggle Matrix Mode">
+          {theme === 'dark' ? '☀️' : '🌙'}
+        </button>
+      )}
       <div className="auth-card card" style={{ borderColor: 'var(--blue)' }}>
         <div className="auth-emoji float">🏢</div>
         <h2 className="auth-title">EduVibe Enterprise</h2>
@@ -124,26 +129,24 @@ export default function AuthPage() {
           </button>
         </div>
         
-        <div className="admin-hint" style={{ marginTop: '1rem', background: 'var(--bg-hover)', padding: '12px', borderRadius: '8px', fontSize: '0.85rem' }}>
-          <strong>Demo Logins:</strong><br/>
-          Super Admin: <code>superadmin</code> / <code>123</code><br/>
-          School Admin: <code>admin</code> / <code>123</code>
-        </div>
-
-        {username.toLowerCase() === 'debug' && (
-          <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-            <button 
-              className="btn btn-ghost" 
-              style={{ border: '2px dashed var(--red)', color: 'var(--red)' }}
-              onClick={seedDiagnosticData}
-            >
-              ⚠️ FORCE SEED DIAGNOSTIC DATA
-            </button>
-            <p style={{ fontSize: '0.7rem', color: 'var(--text-sub)', marginTop: '4px' }}>
-              Creates a default school and sample science chapter.
-            </p>
+        <div className="admin-hint">
+          <div>
+            <strong>Demo Logins:</strong> (Passwords must be 6+ characters)<br/>
+            Super Admin: <code>superadmin</code> / <code>password123</code><br/>
+            School Admin: <code>admin</code> / <code>password123</code>
           </div>
-        )}
+          {username.toLowerCase() === 'debug' && (
+            <div style={{ textAlign: 'right' }}>
+              <button 
+                className="btn btn-ghost btn-sm" 
+                style={{ border: '1px dashed var(--red)', color: 'var(--red)' }}
+                onClick={seedDiagnosticData}
+              >
+                ⚠️ SEED DATA
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

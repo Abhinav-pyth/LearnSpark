@@ -1,24 +1,25 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './store/AppContext';
 import Navbar from './components/Navbar';
-import HomePage from './pages/HomePage';
-import UploadPage from './pages/UploadPage';
-import ChaptersPage from './pages/ChaptersPage';
-import LearnPage from './pages/LearnPage';
-import QuizPage from './pages/QuizPage';
-import ProgressPage from './pages/ProgressPage';
-import BadgesPage from './pages/BadgesPage';
-import AuthPage from './pages/AuthPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import TeacherDashboard from './pages/TeacherDashboard';
-import ExamPage from './pages/ExamPage';
-import DailyReviewPage from './pages/DailyReviewPage';
-import SuperAdminDashboard from './pages/SuperAdminDashboard';
-import SchoolAdminDashboard from './pages/SchoolAdminDashboard';
-import MasteryPath from './pages/MasteryPath';
 import './App.css';
 
-function AppShell() {
+const HomePage = lazy(() => import('./pages/HomePage'));
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const ChaptersPage = lazy(() => import('./pages/ChaptersPage'));
+const LearnPage = lazy(() => import('./pages/LearnPage'));
+const QuizPage = lazy(() => import('./pages/QuizPage'));
+const ProgressPage = lazy(() => import('./pages/ProgressPage'));
+const BadgesPage = lazy(() => import('./pages/BadgesPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
+const ExamPage = lazy(() => import('./pages/ExamPage'));
+const DailyReviewPage = lazy(() => import('./pages/DailyReviewPage'));
+const SuperAdminDashboard = lazy(() => import('./pages/SuperAdminDashboard'));
+const SchoolAdminDashboard = lazy(() => import('./pages/SchoolAdminDashboard'));
+const MasteryPath = lazy(() => import('./pages/MasteryPath'));
+
+function AppShell({ theme, toggleTheme }) {
   const { userState, isAuthenticated } = useApp();
   const [page, setPage] = useState('home');
   const [pageProps, setPageProps] = useState({});
@@ -43,47 +44,50 @@ function AppShell() {
     // ── STRICT ROLE-BASED ROUTING PROTECTIONS ──
     const role = userState?.role || 'student';
 
-    // SUPER ADMIN EXCLUSIVE
-    if (role === 'superadmin') {
-      if (page === 'super_admin') return <SuperAdminDashboard />;
-      return <SuperAdminDashboard />; // SuperAdmin ONLY uses their dashboard right now.
-    }
-
-    // SCHOOL ADMIN EXCLUSIVE
-    if (role === 'schooladmin') {
-      if (page === 'school_admin') return <SchoolAdminDashboard />;
-      if (page === 'home') return <HomePage onNavigate={navigate} />;
-      return <SchoolAdminDashboard />;
-    }
-
-    // TEACHER & STUDENT ROUTES
     switch (page) {
-      case 'home':     return <HomePage onNavigate={navigate} />;
-      // Upload is only for Teacher
-      case 'upload':   return role === 'teacher' ? <UploadPage onNavigate={navigate} /> : <HomePage onNavigate={navigate} />;
-      case 'chapters': return <ChaptersPage onNavigate={navigate} />;
-      case 'learn':    return <LearnPage {...pageProps} onNavigate={navigate} />;
-      case 'quiz':     return <QuizPage {...pageProps} onNavigate={navigate} />;
-      case 'exam':     return <ExamPage {...pageProps} onNavigate={navigate} />;
-      case 'daily':    return <DailyReviewPage />;
-      // Progress & Badges are only for Students
-      case 'progress': return role === 'student' ? <ProgressPage /> : <HomePage onNavigate={navigate} />;
-      case 'badges':   return role === 'student' ? <BadgesPage /> : <HomePage onNavigate={navigate} />;
-      case 'mastery':  return role === 'student' ? <MasteryPath onNavigate={navigate} /> : <HomePage onNavigate={navigate} />;
-      // Teacher Dashboard is only for Teachers
-      case 'teacher':  return role === 'teacher' ? <TeacherDashboard /> : <HomePage onNavigate={navigate} />;
-      default:         return <HomePage onNavigate={navigate} />;
+      // ── GLOBAL DASHBOARDS ──
+      case 'super_admin':  return role === 'superadmin' ? <SuperAdminDashboard /> : <HomePage onNavigate={navigate} />;
+      case 'school_admin': return role === 'schooladmin' ? <SchoolAdminDashboard /> : <HomePage onNavigate={navigate} />;
+      
+      // ── SHARED PLATFORM ──
+      case 'home':         return <HomePage onNavigate={navigate} />;
+      case 'chapters':     return <ChaptersPage onNavigate={navigate} />;
+      case 'learn':        return <LearnPage {...pageProps} onNavigate={navigate} />;
+      case 'quiz':         return <QuizPage {...pageProps} onNavigate={navigate} />;
+      case 'exam':         return <ExamPage {...pageProps} onNavigate={navigate} />;
+      case 'daily':        return <DailyReviewPage />;
+      
+      // ── RESTRICTED UPLOAD/STAFF TOOLS ──
+      case 'upload':       return (role === 'teacher' || role === 'schooladmin') ? <UploadPage onNavigate={navigate} /> : <HomePage onNavigate={navigate} />;
+      case 'teacher':      return role === 'teacher' ? <TeacherDashboard /> : <HomePage onNavigate={navigate} />;
+      
+      // ── STUDENT EXCLUSIVE ──
+      case 'progress':     return role === 'student' ? <ProgressPage /> : <HomePage onNavigate={navigate} />;
+      case 'badges':       return role === 'student' ? <BadgesPage /> : <HomePage onNavigate={navigate} />;
+      case 'mastery':      return role === 'student' ? <MasteryPath onNavigate={navigate} /> : <HomePage onNavigate={navigate} />;
+      
+      default:
+        if (role === 'superadmin') return <SuperAdminDashboard />;
+        if (role === 'schooladmin') return <SchoolAdminDashboard />;
+        return <HomePage onNavigate={navigate} />;
     }
   };
 
-  if (!isAuthenticated) return <AuthPage />;
+  if (!isAuthenticated) return <AuthPage theme={theme} toggleTheme={toggleTheme} />;
 
   return (
     <div className="app-shell">
-      <Navbar current={page} onNavigate={navigate} />
+      <Navbar current={page} onNavigate={navigate} theme={theme} toggleTheme={toggleTheme} />
       <main className="app-main">
         <div className="app-content" key={page}>
-          {renderPage()}
+          <Suspense fallback={
+            <div className="page-loader">
+              <div className="spinning-emoji">✨</div>
+              <p>Loading...</p>
+            </div>
+          }>
+            {renderPage()}
+          </Suspense>
         </div>
       </main>
     </div>
@@ -91,9 +95,18 @@ function AppShell() {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+
   return (
     <AppProvider>
-      <AppShell />
+      <AppShell theme={theme} toggleTheme={toggleTheme} />
     </AppProvider>
   );
 }

@@ -2,7 +2,7 @@ import { useApp } from '../store/AppContext';
 import { SUBJECTS } from '../utils/contentProcessor';
 import './Navbar.css';
 
-export default function Navbar({ current, onNavigate }) {
+export default function Navbar({ current, onNavigate, theme, toggleTheme }) {
   const { userState, schools, logout } = useApp();
   
   // Safe UI vars
@@ -23,7 +23,9 @@ export default function Navbar({ current, onNavigate }) {
   } else if (role === 'schooladmin') {
     navItems = [
       { id: 'home',         label: 'Campus Home',   icon: '🏠' },
-      { id: 'school_admin', label: 'Manage Campus', icon: '🛡️' }
+      { id: 'school_admin', label: 'Manage Campus', icon: '🛡️' },
+      { id: 'upload',       label: 'Upload Lesson', icon: '📤' },
+      { id: 'chapters',     label: 'Course Library',icon: '📚' }
     ];
   } else if (role === 'teacher') {
     navItems = [
@@ -56,6 +58,11 @@ export default function Navbar({ current, onNavigate }) {
           <span className="brand-name">EduVibe {mySchool ? `| ${mySchool.name}` : 'Enterprise'}</span>
         </div>
         <div className="top-user">
+          {toggleTheme && (
+            <button onClick={toggleTheme} title="Toggle Matrix Theme" style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: 'pointer', fontSize: '1.2rem', transition: 'all 0.2s', marginRight: '8px' }} onMouseEnter={e => e.currentTarget.style.boxShadow = '0 0 8px var(--purple-lt)'} onMouseLeave={e => e.currentTarget.style.boxShadow = 'none'}>
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+          )}
           {role === 'student' && (
             <div className="streak-container" title={`${userState?.streak || 1} Day Streak!`}>
               <span className="streak-icon">🔥</span>

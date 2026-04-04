@@ -103,6 +103,7 @@ export function extractConcepts(text) {
       const def = match[2].trim().slice(0, 180);
       if (term.length > 3 && def.length > 15 && !concepts.find(c => c.title === term)) {
         concepts.push({
+          id: concepts.length + 1,
           title: term,
           definition: def,
           emoji: conceptEmojis[concepts.length % conceptEmojis.length],
@@ -124,6 +125,7 @@ export function extractConcepts(text) {
         const context = findSentencesWith(text, term, 2);
         if (context) {
           concepts.push({
+            id: concepts.length + 1,
             title: term,
             definition: context.slice(0, 180),
             emoji: conceptEmojis[concepts.length % conceptEmojis.length],
@@ -142,6 +144,7 @@ export function extractConcepts(text) {
       const words = s.split(' ');
       const term = words.slice(0, 3).join(' ');
       concepts.push({
+        id: concepts.length + 1,
         title: term,
         definition: s.slice(0, 180),
         emoji: conceptEmojis[i % conceptEmojis.length],
@@ -190,18 +193,20 @@ export function generateQuiz(text, concepts = []) {
   // 2. Negative Logic: "Which is NOT true?"
   if (concepts.length >= 4 && questions.length < 10) {
     const randomConcept = concepts[Math.floor(Math.random() * concepts.length)];
-    const otherConcepts = concepts.filter(c => c.id !== randomConcept.id);
-    questions.push({
-      question: `Which of the following statements about "${randomConcept.title}" is FALSE?`,
-      options: shuffle([
-        otherConcepts[0].definition,
-        randomConcept.definition,
-        `It is fundamentally related to ${randomConcept.title}.`,
-        "It was discussed in the current chapter."
-      ]),
-      correct: otherConcepts[0].definition,
-      type: 'negative'
-    });
+    const otherConcepts = concepts.filter(c => c.title !== randomConcept.title);
+    if (otherConcepts.length > 0) {
+      questions.push({
+        question: `Which of the following statements about "${randomConcept.title}" is FALSE?`,
+        options: shuffle([
+          otherConcepts[0].definition,
+          randomConcept.definition,
+          `It is fundamentally related to ${randomConcept.title}.`,
+          "It was discussed in the current chapter."
+        ]),
+        correct: otherConcepts[0].definition,
+        type: 'negative'
+      });
+    }
   }
 
   // Sentence-based True/False → MCQ
